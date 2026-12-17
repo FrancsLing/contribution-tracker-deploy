@@ -1,5 +1,6 @@
 import { logoutUser } from "../services/authService.js";
 import {
+  deleteCollectionDrive,
   getSelectedDriveId,
   listCollectionDrives,
   setSelectedDriveId,
@@ -89,6 +90,7 @@ let driveSelectorBound = false;
 export async function refreshDriveSelector() {
   const select = document.getElementById("topbarDriveSelect");
   if (!(select instanceof HTMLSelectElement)) return;
+  const deleteBtn = document.getElementById("topbarDeleteDriveBtn");
 
   let drives = [];
   try {
@@ -100,11 +102,17 @@ export async function refreshDriveSelector() {
   if (!Array.isArray(drives) || drives.length === 0) {
     select.innerHTML = '<option value="">No collection period</option>';
     select.disabled = true;
+    if (deleteBtn instanceof HTMLButtonElement) {
+      deleteBtn.disabled = true;
+    }
     setSelectedDriveId("", { silent: true });
     return;
   }
 
   select.disabled = false;
+  if (deleteBtn instanceof HTMLButtonElement) {
+    deleteBtn.disabled = false;
+  }
   select.innerHTML = drives
     .map(drive => {
       const label = drive.deadline
@@ -131,6 +139,36 @@ function bindDriveSelector() {
     const target = event.target;
     if (target instanceof HTMLSelectElement && target.id === "topbarDriveSelect") {
       setSelectedDriveId(target.value);
+    }
+  });
+
+  document.addEventListener("click", async event => {
+    const element = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const deleteBtn = element?.closest("#topbarDeleteDriveBtn");
+    if (!(deleteBtn instanceof HTMLButtonElement) || deleteBtn.disabled) return;
+
+    const driveId = getSelectedDriveId();
+    if (!driveId) return;
+
+    const select = document.getElementById("topbarDriveSelect");
+    const selectedOption =
+      select instanceof HTMLSelectElement ? select.options[select.selectedIndex] : null;
+    const label = selectedOption?.textContent?.trim() || "this collection period";
+
+    const confirmed = window.confirm(
+      `Remove collection period "${label}" and all its contributions and expenses? (The shared student roster will be kept.)`
+    );
+    if (!confirmed) return;
+
+    deleteBtn.disabled = true;
+    try {
+      await deleteCollectionDrive(driveId);
+      setSelectedDriveId("", { silent: true });
+      await refreshDriveSelector();
+      window.dispatchEvent(new CustomEvent("psits:data-changed"));
+    } catch (error) {
+      deleteBtn.disabled = false;
+      window.alert(error?.message || "Unable to remove collection period.");
     }
   });
 }

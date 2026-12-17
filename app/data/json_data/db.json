@@ -1,14 +1,14 @@
 {
   "collectionDrive": {
-    "id": "drv-1797493447214-bf6ead16",
-    "title": "Membership",
-    "purpose": "Organization Membership Fee",
-    "targetAmount": 100,
+    "id": "drv-1797493178478-9f80b90e",
+    "title": "Instrams",
+    "purpose": "MOney",
+    "targetAmount": 250,
     "startDate": "2026-12-17",
-    "deadline": "2026-12-20",
+    "deadline": "2026-12-17",
     "status": "active",
-    "subtitle": "Organization Membership Fee · Target ₱100 · Deadline 2026-12-20",
-    "createdAt": "2026-12-17T07:44:07.214Z"
+    "subtitle": "MOney · Target ₱250 · Deadline 2026-12-17",
+    "createdAt": "2026-12-17T07:39:38.478Z"
   },
   "collectionDrives": [
     {
@@ -21,17 +21,6 @@
       "status": "active",
       "subtitle": "MOney · Target ₱250 · Deadline 2026-12-17",
       "createdAt": "2026-12-17T07:39:38.478Z"
-    },
-    {
-      "id": "drv-1797493447214-bf6ead16",
-      "title": "Membership",
-      "purpose": "Organization Membership Fee",
-      "targetAmount": 100,
-      "startDate": "2026-12-17",
-      "deadline": "2026-12-20",
-      "status": "active",
-      "subtitle": "Organization Membership Fee · Target ₱100 · Deadline 2026-12-20",
-      "createdAt": "2026-12-17T07:44:07.214Z"
     }
   ],
   "members": [
@@ -88,6 +77,12 @@
       "token": "03cd107e3fd4f9c3c9d16da4b087fdf5e3c86ffd57bcff309b1e47ac7da104d8",
       "userId": "usr-admin-1",
       "createdAt": "2026-12-17T07:38:56.480Z"
+    },
+    {
+      "id": "ses-1797494689041-4b4cd24b",
+      "token": "c16070962ca5156b546e6e1d278592f5e8be314ad6cc40df8071c5ddb6b48339",
+      "userId": "usr-admin-1",
+      "createdAt": "2026-12-17T08:04:49.041Z"
     }
   ]
 }
