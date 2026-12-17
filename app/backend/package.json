@@ -1,0 +1,23 @@
+{
+  "name": "contribution-transparency-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express API layer",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "json-server": "json-server --watch ../data/json_data/db.json --port 3001",
+    "reset:db": "node src/utils/dbCli.js reset",
+    "create:admin": "node src/utils/dbCli.js create-admin"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "json-server": "^0.17.4",
+    "multer": "^1.4.5-lts.2"
+  }
+}

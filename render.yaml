@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: psits-contribution-tracker
+    runtime: node
+    plan: free
+    rootDir: app/backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_START_JSON_SERVER
+        value: "true"
+      - key: JSON_SERVER_PORT
+        value: "3001"

@@ -1,0 +1,28 @@
+{
+  "collectionDrive": {},
+  "members": [],
+  "contributions": [],
+  "expenses": [],
+  "officerRequests": [],
+  "users": [
+    {
+      "id": "usr-admin-1",
+      "username": "admin",
+      "email": "admin@psits.local",
+      "passwordHash": "scrypt$dea1110781d6fcd283e87c635c5d455e$dc89770c2691ccf46a4afea1fee3c378ba64d8a27c30039ad4e8b30a34a79eee147fbf4a23670fe4a77bbc2485b5ec1fc5ee2ce1bcc80b714625d11e89114354",
+      "fullName": "PSITS Administrator",
+      "studentId": "",
+      "section": "Department",
+      "role": "admin",
+      "verified": true
+    }
+  ],
+  "sessions": [
+    {
+      "id": "ses-1797388105355-a287a8b3",
+      "token": "ba290294d21621436a54acd195882f2e36571e51b605162d6c6c2752229925d0",
+      "userId": "usr-admin-1",
+      "createdAt": "2026-12-16T02:28:25.355Z"
+    }
+  ]
+}

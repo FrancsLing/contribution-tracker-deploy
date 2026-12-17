@@ -1,0 +1,61 @@
+:root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; }
+* { box-sizing: border-box; }
+.psits-auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 28px 16px; background: #f4f6fb; }
+.psits-auth-card { width: min(100%, 520px); background: #fff; border: 1px solid #e4e8f0; border-radius: 20px; box-shadow: 0 16px 44px rgba(21, 35, 64, .09); padding: clamp(22px, 5vw, 38px); }
+.psits-auth-header { text-align: center; position: relative; padding-bottom: 24px; }
+.psits-brand-mark { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 10px; border-radius: 14px; background: #1e3a8a; color: white; font-size: 22px; font-weight: 800; }
+.psits-eyebrow { margin: 0 0 8px; color: #415b9c; letter-spacing: .14em; font-size: 12px; font-weight: 800; }
+.psits-auth-header h1 { margin: 0; font-size: clamp(23px, 4vw, 29px); line-height: 1.25; }
+.psits-subtitle { color: #647087; font-size: 14px; line-height: 1.5; margin: 9px 0 0; }
+.psits-view-link { position: absolute; top: 0; right: 0; color: #254a9a; background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.psits-view-link:hover { color: #142d68; }
+.psits-view-link:focus-visible, .psits-inline-link:focus-visible, .psits-toggle:focus-visible { outline: 3px solid #a8c4ff; outline-offset: 2px; border-radius: 4px; }
+.psits-form { display: grid; gap: 16px; }
+.psits-two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.psits-field { display: grid; gap: 7px; font-size: 13px; font-weight: 650; color: #29354b; }
+.psits-field input { width: 100%; min-width: 0; border: 1px solid #cfd6e3; border-radius: 9px; background: #fff; color: #172033; padding: 12px 13px; font: inherit; font-weight: 400; font-size: 14px; outline: none; }
+.psits-field input:focus { border-color: #3866c8; box-shadow: 0 0 0 3px rgba(56, 102, 200, .13); }
+.psits-field small { color: #68758b; font-weight: 400; line-height: 1.45; font-size: 12px; }
+.psits-password-wrap { display: flex; position: relative; }
+.psits-password-wrap input { padding-right: 64px; }
+.psits-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; padding: 5px 7px; color: #3157a1; cursor: pointer; font-size: 12px; font-weight: 700; }
+.psits-password-guidance { border: 1px solid #e5e9f1; background: #f9faff; border-radius: 10px; padding: 11px 12px; margin-top: -8px; }
+.psits-strength-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #526078; margin-bottom: 7px; }
+.psits-strength-track { height: 5px; background: #e2e7f0; border-radius: 99px; overflow: hidden; }
+.psits-strength-fill { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .2s ease; background: #d05a55; }
+.psits-strength-fill.strength-1 { width: 25%; background: #d05a55; }
+.psits-strength-fill.strength-2 { width: 50%; background: #e0a13b; }
+.psits-strength-fill.strength-3 { width: 75%; background: #70a34a; }
+.psits-strength-fill.strength-4 { width: 100%; background: #2b9a62; }
+.psits-rules { list-style: none; padding: 0; margin: 9px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.psits-rules li { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #68758b; }
+.psits-rules li.passed { color: #26794c; }
+.psits-rules li span { font-weight: 800; }
+.psits-match { color: #26794c !important; }
+.psits-mismatch { color: #b13c42 !important; }
+.psits-terms-row { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+.psits-terms-row input { flex: 0 0 16px; width: 16px; height: 16px; margin: 3px 0 0; accent-color: #254a9a; }
+.psits-terms-row label { flex: 1; min-width: 0; font-size: 13px; line-height: 1.55; color: #4c586e; }
+.psits-inline-link { display: inline; border: 0; background: none; padding: 0; color: #254a9a; text-decoration: underline; text-underline-offset: 2px; font: inherit; cursor: pointer; }
+.psits-submit { width: 100%; border: 0; border-radius: 10px; padding: 13px 16px; background: #23468f; color: #fff; font-weight: 750; font-size: 14px; cursor: pointer; }
+.psits-submit:hover { background: #193777; }
+.psits-submit:focus-visible { outline: 3px solid #a8c4ff; outline-offset: 2px; }
+.psits-message { padding: 11px 13px; border-radius: 9px; margin: 0 0 16px; font-size: 13px; line-height: 1.5; }
+.psits-message.error { background: #fff1f1; border: 1px solid #f0caca; color: #9d282e; }
+.psits-message.success { background: #eefaf2; border: 1px solid #c7e9d1; color: #226b42; }
+.psits-message.info { background: #eff5ff; border: 1px solid #d1dffb; color: #24477f; }
+.psits-modal-backdrop { position: fixed; inset: 0; background: rgba(14, 22, 38, .52); display: grid; place-items: center; padding: 18px; z-index: 50; }
+.psits-modal { position: relative; width: min(100%, 480px); border-radius: 16px; background: #fff; padding: 25px; box-shadow: 0 18px 50px rgba(0,0,0,.2); }
+.psits-modal h2 { margin: 0 30px 12px 0; font-size: 21px; }
+.psits-modal p { font-size: 14px; line-height: 1.65; color: #59657b; }
+.psits-modal-close { position: absolute; top: 12px; right: 14px; border: 0; background: transparent; font-size: 25px; cursor: pointer; color: #556176; }
+.psits-modal-action { margin-top: 12px; }
+@media (max-width: 520px) {
+  .psits-auth-shell { padding: 12px; align-items: start; }
+  .psits-auth-card { border-radius: 15px; padding: 22px 18px; }
+  .psits-auth-header { padding-top: 28px; }
+  .psits-view-link { top: 0; right: 0; }
+  .psits-two-column { grid-template-columns: 1fr; }
+  .psits-rules { grid-template-columns: 1fr; }
+  .psits-terms-row { gap: 8px; }
+}

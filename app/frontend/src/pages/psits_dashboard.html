@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PSITS | PSITS dashboard</title><link rel="stylesheet" href="../styles/main.css">
+</head><body><div class="app"><!-- sidebar --><main class="main"><!-- topbar --><div class="content">
+<div class="welcome"><div><div class="eyebrow">TRANSPARENCY HUB</div><div class="h1">Department overview</div><div class="sub">A clear view of every collection, expense, and remaining balance.</div></div><button type="button" class="btn primary admin-only" data-modal-open="contributionModal">＋ Record contribution</button></div>
+<div class="banner"><div><div class="eyebrow">CURRENT COLLECTION DRIVE</div><h2 id="driveTitle">BSIT Department Contributions</h2><p id="driveMeta">Loading collection period...</p></div><div style="display:flex;gap:9px;align-items:center;z-index:1"><span class="pill" id="driveStatusPill" style="background:#fff2df;color:#a44a12">● Collection active</span><button type="button" class="btn" data-action="navigate-sections">View sections →</button></div></div>
+<div class="grid stats">
+<div class="card stat"><div class="stat-top">Total collected <span class="stat-icon">₱</span></div><div class="stat-value" id="statCollected">₱0</div><div class="stat-note">Verified student contributions</div></div>
+<div class="card stat"><div class="stat-top">Total expenses <span class="stat-icon">↗</span></div><div class="stat-value" id="statExpenses">₱0</div><div class="stat-note">With uploaded proof of purchase</div></div>
+<div class="card stat"><div class="stat-top">Remaining balance <span class="stat-icon">◈</span></div><div class="stat-value" id="statBalance">₱0</div><div class="stat-note">Collected minus recorded expenses</div></div>
+<div class="card stat"><div class="stat-top">Students paid <span class="stat-icon">♙</span></div><div class="stat-value" id="statStudentsPaid">0 <small style="font-size:14px;color:var(--muted)">/ 0</small></div><div class="stat-note" id="statParticipation">0% overall participation</div></div>
+</div>
+<div class="section-head"><div><h2>Section collection progress</h2><p>Compare each section's collection against its target.</p></div></div>
+<div class="grid three-col" id="sectionCards"></div>
+<div class="alert" id="overdueAlert" hidden>⚑ <span id="overdueAlertText"></span></div>
+<div class="grid two-col">
+<div class="card panel"><h3>Collections by section</h3><p class="hint">Collected amount compared with outstanding amount.</p><div class="chart-bars" id="dashboardBarChart"></div><div class="legend"><span><i class="dot"></i>Collected</span><span><i class="dot alt"></i>Unpaid / remaining</span></div></div>
+<div class="card panel"><h3>Contribution status</h3><p class="hint">Participation across all enrolled students.</p><div class="donut-wrap"><div class="donut" id="donutVisual"><div class="donut-center" id="donutPercent">0%<small>paid</small></div></div><div style="display:grid;gap:12px"><div><b id="paidCountText">0 students</b><div class="muted" style="font-size:11px">Paid in full</div></div><div><b id="partialCountText">0 students</b><div class="muted" style="font-size:11px">Partially paid</div></div><div><b id="unpaidCountText">0 students</b><div class="muted" style="font-size:11px">No payment recorded</div></div></div></div></div>
+</div>
+</div></main></div><script src="../scripts/app.js"></script><script type="module" src="../components/load-components.js"></script><script type="module" src="../scripts/dashboard.js"></script></body></html>
