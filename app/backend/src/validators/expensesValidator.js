@@ -8,6 +8,7 @@ export function validateExpensesQuery(query = {}) {
   const section = String(query.section || "").trim();
   const dateFrom = String(query.dateFrom || "").trim();
   const dateTo = String(query.dateTo || "").trim();
+  const driveId = String(query.driveId || "").trim();
 
   if (dateFrom && !DATE_REGEX.test(dateFrom)) {
     throw new AppError(400, "dateFrom must be in YYYY-MM-DD format.", "VALIDATION_ERROR");
@@ -16,7 +17,7 @@ export function validateExpensesQuery(query = {}) {
     throw new AppError(400, "dateTo must be in YYYY-MM-DD format.", "VALIDATION_ERROR");
   }
 
-  return { search, purpose, section, dateFrom, dateTo };
+  return { search, purpose, section, dateFrom, dateTo, driveId };
 }
 
 export function validateCreateExpenseBody(body = {}) {
@@ -28,6 +29,7 @@ export function validateCreateExpenseBody(body = {}) {
   const proofLabel = String(body.proofLabel || "").trim();
   const proofUrl = String(body.proofUrl || "").trim();
   const proofType = String(body.proofType || "").trim();
+  const driveId = String(body.driveId || "").trim();
 
   if (!title) {
     throw new AppError(400, "Expense title is required.", "VALIDATION_ERROR");
@@ -42,5 +44,5 @@ export function validateCreateExpenseBody(body = {}) {
     throw new AppError(400, "Date must be in YYYY-MM-DD format.", "VALIDATION_ERROR");
   }
 
-  return { title, purpose, section, amount, date, proofLabel, proofUrl, proofType };
+  return { title, purpose, section, amount, date, proofLabel, proofUrl, proofType, driveId };
 }

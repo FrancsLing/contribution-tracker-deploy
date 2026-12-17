@@ -1,9 +1,14 @@
 import * as contributionsRepository from "../repositories/contributionsRepository.js";
-import * as driveRepository from "../repositories/driveRepository.js";
 import * as expensesRepository from "../repositories/expensesRepository.js";
-import * as membersRepository from "../repositories/membersRepository.js";
+import { AppError } from "../utils/AppError.js";
 import { generateId } from "../utils/crypto.js";
-import { computeMemberOverdue, computeMemberStatus } from "./membersService.js";
+import { resolveDrive } from "./driveService.js";
+
+function matchesDrive(record, resolvedDriveId) {
+  const recDriveId = String(record?.driveId || "").trim();
+  const targetId = String(resolvedDriveId || "").trim();
+  return targetId ? recDriveId === targetId : !recDriveId;
+}
 
 function mapContributionToLedgerItem(item) {
   return {
@@ -39,15 +44,18 @@ export async function listLedger({
   section = "",
   dateFrom = "",
   dateTo = "",
+  driveId = "",
 } = {}) {
-  const [contributions, expenses] = await Promise.all([
+  const [drive, contributions, expenses] = await Promise.all([
+    resolveDrive(driveId),
     contributionsRepository.listContributions(),
     expensesRepository.listExpenses(),
   ]);
+  const resolvedDriveId = drive?.id || "";
 
   const combined = [
-    ...contributions.map(mapContributionToLedgerItem),
-    ...expenses.map(mapExpenseToLedgerItem),
+    ...contributions.filter(item => matchesDrive(item, resolvedDriveId)).map(mapContributionToLedgerItem),
+    ...expenses.filter(item => matchesDrive(item, resolvedDriveId)).map(mapExpenseToLedgerItem),
   ].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
   const normalizedSearch = search.toLowerCase();
@@ -75,9 +83,14 @@ export async function recordContribution({
   amount,
   date,
   proofLabel,
+  driveId = "",
 }) {
+  const drive = await resolveDrive(driveId);
+  const resolvedDriveId = drive?.id || "";
+
   const contribution = await contributionsRepository.createContribution({
     id: generateId("con"),
+    driveId: resolvedDriveId,
     title: `${studentName} — ${purpose}`,
     type: "Contribution",
     studentName,
@@ -90,27 +103,16 @@ export async function recordContribution({
     proofLabel,
   });
 
-  const members = await membersRepository.listMembers();
-  const matchedMember = members.find(
-    m =>
-      (studentId &&
-        String(m.studentId || "").trim().toLowerCase() === studentId.toLowerCase()) ||
-      (String(m.fullName || "").trim().toLowerCase() === studentName.toLowerCase() &&
-        String(m.section || "").trim() === section)
-  );
+  return contribution;
+}
 
-  if (matchedMember) {
-    const drive = await driveRepository.getDrive();
-    const nextPaid = Number(matchedMember.paidAmount || 0) + amount;
-    const target = Number(matchedMember.targetAmount || 0);
-    const nextStatus = computeMemberStatus(target, nextPaid);
-    await membersRepository.updateMember(matchedMember.id, {
-      paidAmount: nextPaid,
-      remainingAmount: Math.max(0, target - nextPaid),
-      status: nextStatus,
-      overdue: computeMemberOverdue(target, nextPaid, drive?.deadline),
-    });
+export async function deleteContribution(id) {
+  const existing = await contributionsRepository.findContributionById(id);
+  if (!existing) {
+    throw new AppError(404, "Contribution not found.", "NOT_FOUND");
   }
 
-  return contribution;
+  await contributionsRepository.deleteContribution(id);
+
+  return { deleted: true, id };
 }

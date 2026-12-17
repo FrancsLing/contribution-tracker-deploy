@@ -1,9 +1,14 @@
 import { ApiOfflineError, ApiHttpError } from "../services/apiClient.js";
 import { isOfficerOrAdmin } from "../services/sessionService.js";
 import {
+  createCollectionDrive,
   createContribution,
   createExpense,
   createMember,
+  deleteCollectionDrive,
+  getCollectionDrive,
+  getSelectedDriveId,
+  setSelectedDriveId,
   updateCollectionDrive,
 } from "../services/collectionsService.js";
 
@@ -140,14 +145,6 @@ function getModalsMarkup() {
           <label for="memberSection">Section</label>
           <select id="memberSection" name="section">${sectionOptionsMarkup(false)}</select>
         </div>
-        <div class="form-group">
-          <label for="memberTarget">Target amount (₱)</label>
-          <input id="memberTarget" name="targetAmount" type="number" min="0" step="0.01" required placeholder="500">
-        </div>
-        <div class="form-group">
-          <label for="memberPaid">Initial paid (₱)</label>
-          <input id="memberPaid" name="paidAmount" type="number" min="0" step="0.01" value="0">
-        </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn secondary" data-modal-close="memberModal">Cancel</button>
@@ -184,8 +181,47 @@ function getModalsMarkup() {
         </div>
       </div>
       <div class="modal-actions">
+        <button type="button" class="btn danger" id="deleteDriveBtn" style="margin-right:auto" hidden>Delete period</button>
         <button type="button" class="btn secondary" data-modal-close="targetModal">Cancel</button>
         <button type="submit" class="btn primary">Save target</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="newDriveModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="newDriveModalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h3 id="newDriveModalTitle">New collection period</h3>
+      <button type="button" class="close" data-modal-close="newDriveModal" aria-label="Close">×</button>
+    </div>
+    <form id="newDriveForm">
+      <div class="modal-status" role="status" aria-live="polite" hidden></div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="newDriveTitleInput">Period / drive title</label>
+          <input id="newDriveTitleInput" name="title" required placeholder="e.g. Departmental Shirt Collection">
+        </div>
+        <div class="form-group full">
+          <label for="newDrivePurposeInput">Purpose</label>
+          <input id="newDrivePurposeInput" name="purpose" required placeholder="e.g. Departmental shirt &amp; membership dues">
+        </div>
+        <div class="form-group">
+          <label for="newDriveTargetAmount">Target amount (₱)</label>
+          <input id="newDriveTargetAmount" name="targetAmount" type="number" min="1" step="0.01" required placeholder="500">
+        </div>
+        <div class="form-group">
+          <label for="newDriveStartDate">Start date (optional)</label>
+          <input id="newDriveStartDate" name="startDate" type="date" value="${today}">
+        </div>
+        <div class="form-group full">
+          <label for="newDriveDeadlineInput">Deadline</label>
+          <input id="newDriveDeadlineInput" name="deadline" type="date" required value="${today}">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" data-modal-close="newDriveModal">Cancel</button>
+        <button type="submit" class="btn primary">Create period</button>
       </div>
     </form>
   </div>
@@ -254,8 +290,6 @@ const MODAL_HANDLERS = {
         fullName: String(data.get("fullName") || "").trim(),
         studentId: String(data.get("studentId") || "").trim(),
         section: String(data.get("section") || "").trim(),
-        targetAmount: Number(data.get("targetAmount")),
-        paidAmount: Number(data.get("paidAmount") || 0),
       });
     },
   },
@@ -271,6 +305,23 @@ const MODAL_HANDLERS = {
       });
     },
   },
+  newDriveForm: {
+    modalId: "newDriveModal",
+    async submit(form) {
+      const data = new FormData(form);
+      const created = await createCollectionDrive({
+        title: String(data.get("title") || "").trim(),
+        purpose: String(data.get("purpose") || "").trim(),
+        targetAmount: Number(data.get("targetAmount")),
+        startDate: String(data.get("startDate") || ""),
+        deadline: String(data.get("deadline") || ""),
+      });
+      if (created?.id) {
+        setSelectedDriveId(created.id, { silent: true });
+      }
+      return created;
+    },
+  },
 };
 
 let listenersBound = false;
@@ -279,7 +330,68 @@ function bindModalSubmitHandlers() {
   if (listenersBound) return;
   listenersBound = true;
 
-  document.addEventListener("click", event => {
+  document.addEventListener("click", async event => {
+    const deleteDriveBtn =
+      event.target instanceof Element ? event.target.closest("#deleteDriveBtn") : null;
+    if (deleteDriveBtn instanceof HTMLButtonElement && !deleteDriveBtn.disabled) {
+      const driveId = getSelectedDriveId();
+      if (!driveId) return;
+      if (
+        !window.confirm(
+          "Delete this collection period and all its contributions and expenses? (The shared student roster will be kept.)"
+        )
+      ) {
+        return;
+      }
+      deleteDriveBtn.disabled = true;
+      try {
+        await deleteCollectionDrive(driveId);
+        setSelectedDriveId("", { silent: true });
+        closeModalElement("targetModal");
+        window.dispatchEvent(new CustomEvent("psits:data-changed"));
+      } catch (error) {
+        const form = document.getElementById("targetForm");
+        if (form instanceof HTMLFormElement) {
+          setModalStatus(form, error?.message || "Unable to delete collection period.", true);
+        }
+      } finally {
+        deleteDriveBtn.disabled = false;
+      }
+      return;
+    }
+
+    const targetTrigger =
+      event.target instanceof Element
+        ? event.target.closest('[data-modal-open="targetModal"]')
+        : null;
+    if (targetTrigger) {
+      const selectedId = getSelectedDriveId();
+      const deleteBtn = document.getElementById("deleteDriveBtn");
+      if (deleteBtn instanceof HTMLButtonElement) {
+        deleteBtn.hidden = !selectedId;
+      }
+      try {
+        const drive = await getCollectionDrive(selectedId);
+        if (drive && drive.id) {
+          const titleInput = document.getElementById("driveTitleInput");
+          const purposeInput = document.getElementById("drivePurposeInput");
+          const targetInput = document.getElementById("driveTargetAmount");
+          const deadlineInput = document.getElementById("driveDeadlineInput");
+          if (titleInput instanceof HTMLInputElement) titleInput.value = drive.title || "";
+          if (purposeInput instanceof HTMLInputElement) purposeInput.value = drive.purpose || "";
+          if (targetInput instanceof HTMLInputElement && drive.targetAmount) {
+            targetInput.value = String(drive.targetAmount);
+          }
+          if (deadlineInput instanceof HTMLInputElement && drive.deadline) {
+            deadlineInput.value = String(drive.deadline).slice(0, 10);
+          }
+        }
+      } catch {
+        // Keep existing form values if drive fetch fails.
+      }
+      return;
+    }
+
     const trigger =
       event.target instanceof Element
         ? event.target.closest('[data-modal-open="contributionModal"]')

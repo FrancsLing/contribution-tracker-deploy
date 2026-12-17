@@ -1,6 +1,7 @@
 export function createEmptyDbData() {
   return {
     collectionDrive: {},
+    collectionDrives: [],
     members: [],
     contributions: [],
     expenses: [],

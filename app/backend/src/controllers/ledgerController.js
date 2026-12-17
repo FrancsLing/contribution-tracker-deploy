@@ -16,3 +16,8 @@ export const createContribution = asyncHandler(async (req, res) => {
   const contribution = await ledgerService.recordContribution(payload);
   res.status(201).json(contribution);
 });
+
+export const deleteContribution = asyncHandler(async (req, res) => {
+  const result = await ledgerService.deleteContribution(req.params.id);
+  res.status(200).json(result);
+});

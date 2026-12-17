@@ -1,4 +1,9 @@
 import { logoutUser } from "../services/authService.js";
+import {
+  getSelectedDriveId,
+  listCollectionDrives,
+  setSelectedDriveId,
+} from "../services/collectionsService.js";
 import { getCurrentRole, getSession, isOfficerOrAdmin } from "../services/sessionService.js";
 import { injectActionModals } from "./modals.js";
 
@@ -79,6 +84,56 @@ export function applyRoleUi() {
 }
 
 let authActionBound = false;
+let driveSelectorBound = false;
+
+export async function refreshDriveSelector() {
+  const select = document.getElementById("topbarDriveSelect");
+  if (!(select instanceof HTMLSelectElement)) return;
+
+  let drives = [];
+  try {
+    drives = await listCollectionDrives();
+  } catch {
+    drives = [];
+  }
+
+  if (!Array.isArray(drives) || drives.length === 0) {
+    select.innerHTML = '<option value="">No collection period</option>';
+    select.disabled = true;
+    setSelectedDriveId("", { silent: true });
+    return;
+  }
+
+  select.disabled = false;
+  select.innerHTML = drives
+    .map(drive => {
+      const label = drive.deadline
+        ? `${drive.title} (Due ${drive.deadline})`
+        : drive.title || "Collection period";
+      return `<option value="${String(drive.id).replace(/"/g, "&quot;")}">${label.replace(/</g, "&lt;")}</option>`;
+    })
+    .join("");
+
+  const currentId = getSelectedDriveId();
+  const hasCurrent = drives.some(d => String(d.id) === String(currentId));
+  const resolvedId = hasCurrent ? currentId : String(drives[0].id);
+  select.value = resolvedId;
+  if (!hasCurrent) {
+    setSelectedDriveId(resolvedId, { silent: true });
+  }
+}
+
+function bindDriveSelector() {
+  if (driveSelectorBound) return;
+  driveSelectorBound = true;
+
+  document.addEventListener("change", event => {
+    const target = event.target;
+    if (target instanceof HTMLSelectElement && target.id === "topbarDriveSelect") {
+      setSelectedDriveId(target.value);
+    }
+  });
+}
 
 function bindTopbarAuthAction() {
   if (authActionBound) return;
@@ -134,9 +189,12 @@ async function loadPageComponents() {
   topbarPlaceholder.replaceWith(topbarFragment);
 
   injectActionModals();
+  await refreshDriveSelector();
   applyRoleUi();
   bindTopbarAuthAction();
+  bindDriveSelector();
   window.addEventListener("psits:session-change", applyRoleUi);
+  window.addEventListener("psits:data-changed", refreshDriveSelector);
 }
 
 window.__psitsShellReady = loadPageComponents().catch(error => {

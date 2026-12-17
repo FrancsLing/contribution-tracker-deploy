@@ -11,3 +11,14 @@ export async function createContribution(contribution) {
     body: contribution,
   });
 }
+
+export async function findContributionById(id) {
+  if (!id) return null;
+  return requestJsonServer(`/contributions/${encodeURIComponent(String(id))}`);
+}
+
+export async function deleteContribution(id) {
+  return requestJsonServer(`/contributions/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+  });
+}

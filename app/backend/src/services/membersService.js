@@ -1,8 +1,33 @@
 import * as contributionsRepository from "../repositories/contributionsRepository.js";
-import * as driveRepository from "../repositories/driveRepository.js";
 import * as membersRepository from "../repositories/membersRepository.js";
 import { AppError } from "../utils/AppError.js";
 import { generateId } from "../utils/crypto.js";
+import { resolveDrive } from "./driveService.js";
+
+function matchesDrive(record, resolvedDriveId) {
+  const recDriveId = String(record?.driveId || "").trim();
+  const targetId = String(resolvedDriveId || "").trim();
+  return targetId ? recDriveId === targetId : !recDriveId;
+}
+
+export function computeMemberPaidForPeriod(member, periodContributions = []) {
+  const memberId = String(member?.studentId || "").trim().toLowerCase();
+  const memberName = String(member?.fullName || "").trim().toLowerCase();
+  const memberSection = String(member?.section || "").trim();
+
+  return (periodContributions || []).reduce((sum, contrib) => {
+    const contribId = String(contrib?.studentId || "").trim().toLowerCase();
+    if (memberId && contribId) {
+      return contribId === memberId ? sum + Number(contrib?.amount || 0) : sum;
+    }
+    const contribName = String(contrib?.studentName || "").trim().toLowerCase();
+    const contribSection = String(contrib?.section || "").trim();
+    if (memberName && contribName === memberName && contribSection === memberSection) {
+      return sum + Number(contrib?.amount || 0);
+    }
+    return sum;
+  }, 0);
+}
 
 export function computeMemberStatus(targetAmount, paidAmount) {
   if (targetAmount > 0 && paidAmount >= targetAmount) return "Paid";
@@ -27,18 +52,27 @@ export function computeMemberOverdue(
   return target > 0 && paid < target && isDeadlinePassed(deadline, todayIso);
 }
 
-export async function listMembers({ search = "", section = "", status = "", sort = "" } = {}) {
-  const [drive, members] = await Promise.all([
-    driveRepository.getDrive(),
+export async function listMembers({
+  search = "",
+  section = "",
+  status = "",
+  sort = "",
+  driveId = "",
+} = {}) {
+  const [drive, members, allContributions] = await Promise.all([
+    resolveDrive(driveId),
     membersRepository.listMembers(),
+    contributionsRepository.listContributions(),
   ]);
   const deadline = drive?.deadline;
+  const resolvedDriveId = drive?.id || "";
+  const periodContributions = allContributions.filter(c => matchesDrive(c, resolvedDriveId));
   const normalizedSearch = search.toLowerCase();
 
   let items = members
     .map(member => {
-      const target = Number(member.targetAmount || 0);
-      const paid = Number(member.paidAmount || 0);
+      const target = Number(drive?.targetAmount || member.targetAmount || 500);
+      const paid = computeMemberPaidForPeriod(member, periodContributions);
       return {
         ...member,
         targetAmount: target,
@@ -90,16 +124,30 @@ export async function listMembers({ search = "", section = "", status = "", sort
   return items;
 }
 
-export async function createMember({ fullName, studentId, section, targetAmount, paidAmount }) {
-  const members = await membersRepository.listMembers();
+export async function createMember({
+  fullName,
+  studentId,
+  section,
+  targetAmount,
+  paidAmount,
+  driveId = "",
+}) {
+  const [drive, members] = await Promise.all([
+    resolveDrive(driveId),
+    membersRepository.listMembers(),
+  ]);
+  const resolvedDriveId = drive?.id || "";
   const duplicate = members.find(
     m => String(m.studentId || "").trim().toLowerCase() === studentId.toLowerCase()
   );
   if (duplicate) {
-    throw new AppError(409, "A member with this student ID already exists.", "CONFLICT");
+    throw new AppError(
+      409,
+      "A member with this student ID already exists.",
+      "CONFLICT"
+    );
   }
 
-  const drive = await driveRepository.getDrive();
   const resolvedTarget =
     targetAmount !== undefined
       ? targetAmount
@@ -120,6 +168,7 @@ export async function createMember({ fullName, studentId, section, targetAmount,
   if (paidAmount > 0) {
     await contributionsRepository.createContribution({
       id: generateId("con"),
+      driveId: resolvedDriveId,
       title: `${fullName} — Initial remittance`,
       type: "Contribution",
       studentName: fullName,
@@ -134,4 +183,13 @@ export async function createMember({ fullName, studentId, section, targetAmount,
   }
 
   return member;
+}
+
+export async function deleteMember(id) {
+  const existing = await membersRepository.findMemberById(id);
+  if (!existing) {
+    throw new AppError(404, "Member not found.", "NOT_FOUND");
+  }
+  await membersRepository.deleteMember(id);
+  return { deleted: true, id };
 }

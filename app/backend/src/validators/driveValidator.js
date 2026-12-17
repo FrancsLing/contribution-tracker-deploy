@@ -9,6 +9,8 @@ export function validateDriveUpdateBody(body = {}) {
   const period = body.period !== undefined ? String(body.period).trim() : undefined;
   const status = body.status !== undefined ? String(body.status).trim() : undefined;
   const subtitle = body.subtitle !== undefined ? String(body.subtitle).trim() : undefined;
+  const startDate = body.startDate !== undefined ? String(body.startDate).trim() : undefined;
+  const driveId = body.driveId !== undefined ? String(body.driveId).trim() : undefined;
 
   let targetAmount;
   if (body.targetAmount !== undefined) {
@@ -27,12 +29,16 @@ export function validateDriveUpdateBody(body = {}) {
   if (deadline !== undefined && (!deadline || !DATE_REGEX.test(deadline))) {
     throw new AppError(400, "Deadline must be a valid YYYY-MM-DD date.", "VALIDATION_ERROR");
   }
+  if (startDate !== undefined && startDate !== "" && !DATE_REGEX.test(startDate)) {
+    throw new AppError(400, "Start date must be a valid YYYY-MM-DD date.", "VALIDATION_ERROR");
+  }
 
   if (
     title === undefined &&
     purpose === undefined &&
     targetAmount === undefined &&
     deadline === undefined &&
+    startDate === undefined &&
     period === undefined &&
     status === undefined &&
     subtitle === undefined
@@ -41,12 +47,52 @@ export function validateDriveUpdateBody(body = {}) {
   }
 
   return {
+    ...(driveId ? { driveId } : {}),
     ...(title !== undefined ? { title } : {}),
     ...(purpose !== undefined ? { purpose } : {}),
     ...(targetAmount !== undefined ? { targetAmount } : {}),
     ...(deadline !== undefined ? { deadline } : {}),
+    ...(startDate !== undefined ? { startDate } : {}),
     ...(period !== undefined ? { period } : {}),
     ...(status !== undefined ? { status } : {}),
+    ...(subtitle !== undefined ? { subtitle } : {}),
+  };
+}
+
+export function validateCreateDriveBody(body = {}) {
+  const title = String(body.title || "").trim();
+  const purpose = String(body.purpose || "").trim();
+  const deadline = String(body.deadline || "").trim();
+  const startDate = String(body.startDate || "").trim();
+  const period = body.period !== undefined ? String(body.period).trim() : undefined;
+  const status = body.status !== undefined ? String(body.status).trim() : undefined;
+  const subtitle = body.subtitle !== undefined ? String(body.subtitle).trim() : undefined;
+  const targetAmount = Number(body.targetAmount);
+
+  if (!title) {
+    throw new AppError(400, "Drive title is required.", "VALIDATION_ERROR");
+  }
+  if (!purpose) {
+    throw new AppError(400, "Drive purpose is required.", "VALIDATION_ERROR");
+  }
+  if (!Number.isFinite(targetAmount) || targetAmount <= 0) {
+    throw new AppError(400, "Target amount must be a positive number.", "VALIDATION_ERROR");
+  }
+  if (!deadline || !DATE_REGEX.test(deadline)) {
+    throw new AppError(400, "Deadline must be a valid YYYY-MM-DD date.", "VALIDATION_ERROR");
+  }
+  if (startDate && !DATE_REGEX.test(startDate)) {
+    throw new AppError(400, "Start date must be a valid YYYY-MM-DD date.", "VALIDATION_ERROR");
+  }
+
+  return {
+    title,
+    purpose,
+    targetAmount,
+    deadline,
+    ...(startDate ? { startDate } : {}),
+    ...(period ? { period } : {}),
+    ...(status ? { status } : {}),
     ...(subtitle !== undefined ? { subtitle } : {}),
   };
 }

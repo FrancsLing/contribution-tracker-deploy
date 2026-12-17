@@ -34,3 +34,8 @@ export const createExpense = asyncHandler(async (req, res) => {
   const expense = await expensesService.createExpense(payload);
   res.status(201).json(expense);
 });
+
+export const deleteExpense = asyncHandler(async (req, res) => {
+  const result = await expensesService.deleteExpense(req.params.id);
+  res.status(200).json(result);
+});

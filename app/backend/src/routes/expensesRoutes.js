@@ -12,5 +12,6 @@ router.post(
   uploadSingleProof,
   expensesController.createExpense
 );
+router.delete("/expenses/:id", requireRole("officer", "admin"), expensesController.deleteExpense);
 
 export default router;

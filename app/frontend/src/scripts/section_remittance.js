@@ -1,4 +1,4 @@
-import { getDashboardSummary, listMembers } from "../services/collectionsService.js";
+import { deleteMember, getDashboardSummary, listMembers } from "../services/collectionsService.js";
 import { clearOfflineNotice, renderOfflineNotice } from "../components/load-components.js";
 import { isOfficerOrAdmin } from "../services/sessionService.js";
 import {
@@ -59,11 +59,11 @@ function drawMembers() {
         }
 
         const rowClass = member.overdue ? ' class="row-overdue"' : "";
-        const actionCell = `<td class="admin-only${canManage ? "" : " hidden"}"><button type="button" class="btn secondary small" data-modal-open="contributionModal" data-member-id="${escapeHtml(member.id)}">Record</button></td>`;
+        const actionCell = `<td class="admin-only${canManage ? "" : " hidden"}"><div style="display:flex;gap:6px"><button type="button" class="btn secondary small" data-modal-open="contributionModal" data-member-id="${escapeHtml(member.id)}">Record</button><button type="button" class="btn danger small" data-delete-member-id="${escapeHtml(member.id)}" data-delete-label="${escapeHtml(member.fullName)}">Delete</button></div></td>`;
 
         return `<tr${rowClass}><td><strong>${escapeHtml(member.fullName)}</strong><div class="muted">${escapeHtml(member.studentId)}</div></td><td>${escapeHtml(member.section)}</td><td>${formatPeso(target)}</td><td class="money">${formatPeso(paid)}</td><td class="money">${formatPeso(remaining)}</td><td><span class="status ${statusClass}">${escapeHtml(statusLabel)}</span></td>${actionCell}</tr>`;
       })
-      .join("") || '<tr><td colspan="7" class="empty">No students match your filters.</td></tr>';
+      .join("") || `<tr><td colspan="${canManage ? 7 : 6}" class="empty">No students match your filters.</td></tr>`;
 }
 
 async function loadMembers() {
@@ -91,7 +91,28 @@ async function loadMembers() {
   drawMembers();
 }
 
-document.addEventListener("click", event => {
+document.addEventListener("click", async event => {
+  const deleteBtn =
+    event.target instanceof Element
+      ? event.target.closest("button[data-delete-member-id]")
+      : null;
+  if (deleteBtn instanceof HTMLButtonElement) {
+    if (deleteBtn.disabled) return;
+    const memberId = deleteBtn.getAttribute("data-delete-member-id");
+    const label = deleteBtn.getAttribute("data-delete-label") || "this member";
+    if (!memberId || !window.confirm(`Delete member record for "${label}"?`)) return;
+
+    deleteBtn.disabled = true;
+    try {
+      await deleteMember(memberId);
+      window.dispatchEvent(new CustomEvent("psits:data-changed"));
+    } catch (error) {
+      window.alert(error?.message || "Unable to delete member record.");
+      deleteBtn.disabled = false;
+    }
+    return;
+  }
+
   const trigger =
     event.target instanceof Element
       ? event.target.closest('[data-modal-open="contributionModal"][data-member-id]')

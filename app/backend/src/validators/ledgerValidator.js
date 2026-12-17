@@ -9,6 +9,7 @@ export function validateLedgerQuery(query = {}) {
   const section = String(query.section || "").trim();
   const dateFrom = String(query.dateFrom || "").trim();
   const dateTo = String(query.dateTo || "").trim();
+  const driveId = String(query.driveId || "").trim();
 
   if (!ALLOWED_LEDGER_TYPES.has(type)) {
     throw new AppError(400, `Invalid ledger type filter: ${type}`, "VALIDATION_ERROR");
@@ -20,7 +21,7 @@ export function validateLedgerQuery(query = {}) {
     throw new AppError(400, "dateTo must be in YYYY-MM-DD format.", "VALIDATION_ERROR");
   }
 
-  return { search, type, section, dateFrom, dateTo };
+  return { search, type, section, dateFrom, dateTo, driveId };
 }
 
 export function validateCreateContributionBody(body = {}) {
@@ -31,6 +32,7 @@ export function validateCreateContributionBody(body = {}) {
   const amount = Number(body.amount);
   const date = String(body.date || new Date().toISOString().slice(0, 10)).trim();
   const proofLabel = String(body.proofLabel || "").trim();
+  const driveId = String(body.driveId || "").trim();
 
   if (!studentName) {
     throw new AppError(400, "Student name is required.", "VALIDATION_ERROR");
@@ -42,5 +44,5 @@ export function validateCreateContributionBody(body = {}) {
     throw new AppError(400, "Date must be in YYYY-MM-DD format.", "VALIDATION_ERROR");
   }
 
-  return { studentName, studentId, section, purpose, amount, date, proofLabel };
+  return { studentName, studentId, section, purpose, amount, date, proofLabel, driveId };
 }

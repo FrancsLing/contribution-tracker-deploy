@@ -16,3 +16,8 @@ export const createMember = asyncHandler(async (req, res) => {
   const member = await membersService.createMember(payload);
   res.status(201).json(member);
 });
+
+export const deleteMember = asyncHandler(async (req, res) => {
+  const result = await membersService.deleteMember(req.params.id);
+  res.status(200).json(result);
+});

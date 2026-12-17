@@ -18,3 +18,14 @@ export async function updateMember(id, patch) {
     body: patch,
   });
 }
+
+export async function findMemberById(id) {
+  if (!id) return null;
+  return requestJsonServer(`/members/${encodeURIComponent(String(id))}`);
+}
+
+export async function deleteMember(id) {
+  return requestJsonServer(`/members/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+  });
+}

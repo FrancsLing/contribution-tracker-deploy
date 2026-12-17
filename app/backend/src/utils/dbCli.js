@@ -23,6 +23,7 @@ async function readOrInitDatabaseFile(targetPath) {
       ...defaults,
       ...parsed,
       collectionDrive: parsed.collectionDrive ?? defaults.collectionDrive,
+      collectionDrives: Array.isArray(parsed.collectionDrives) ? parsed.collectionDrives : [],
       members: Array.isArray(parsed.members) ? parsed.members : [],
       contributions: Array.isArray(parsed.contributions) ? parsed.contributions : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],

@@ -1,5 +1,10 @@
-import { listLedgerTransactions } from "../services/collectionsService.js";
+import {
+  deleteContribution,
+  deleteExpense,
+  listLedgerTransactions,
+} from "../services/collectionsService.js";
 import { clearOfflineNotice, renderOfflineNotice } from "../components/load-components.js";
+import { isOfficerOrAdmin } from "../services/sessionService.js";
 import { escapeHtml, formatPeso, isOfflineError, waitForShell } from "./ui_helpers.js";
 
 let transactions = [];
@@ -19,15 +24,18 @@ function drawLedger() {
   const rowsEl = document.getElementById("ledgerRows");
   if (!rowsEl) return;
 
+  const canManage = isOfficerOrAdmin();
+
   rowsEl.innerHTML =
     transactions
       .map(item => {
         const isContribution = item.type === "Contribution";
         const amount = Number(item.amount || 0);
         const prefix = isContribution ? "" : "−";
-        return `<tr><td><strong>${escapeHtml(item.title)}</strong></td><td><span class="status ${isContribution ? "paid" : "unpaid"}">${escapeHtml(item.type)}</span></td><td>${escapeHtml(item.section)}</td><td>${escapeHtml(item.purpose)}</td><td>${escapeHtml(item.date)}</td><td class="money">${prefix}${formatPeso(amount)}</td><td>${renderProofCell(item)}</td></tr>`;
+        const actionCell = `<td class="admin-only${canManage ? "" : " hidden"}"><button type="button" class="btn danger small" data-delete-ledger-id="${escapeHtml(item.id)}" data-delete-ledger-type="${escapeHtml(item.type)}" data-delete-label="${escapeHtml(item.title)}">Delete</button></td>`;
+        return `<tr><td><strong>${escapeHtml(item.title)}</strong></td><td><span class="status ${isContribution ? "paid" : "unpaid"}">${escapeHtml(item.type)}</span></td><td>${escapeHtml(item.section)}</td><td>${escapeHtml(item.purpose)}</td><td>${escapeHtml(item.date)}</td><td class="money">${prefix}${formatPeso(amount)}</td><td>${renderProofCell(item)}</td>${actionCell}</tr>`;
       })
-      .join("") || '<tr><td colspan="7" class="empty">No transactions found.</td></tr>';
+      .join("") || `<tr><td colspan="${canManage ? 8 : 7}" class="empty">No transactions found.</td></tr>`;
 }
 
 async function loadLedger() {
@@ -51,6 +59,34 @@ async function loadLedger() {
   drawLedger();
 }
 
+document.addEventListener("click", async event => {
+  const deleteBtn =
+    event.target instanceof Element
+      ? event.target.closest("button[data-delete-ledger-id]")
+      : null;
+  if (!(deleteBtn instanceof HTMLButtonElement) || deleteBtn.disabled) return;
+
+  const id = deleteBtn.getAttribute("data-delete-ledger-id");
+  const type = deleteBtn.getAttribute("data-delete-ledger-type");
+  const label = deleteBtn.getAttribute("data-delete-label") || "this record";
+  if (!id || !window.confirm(`Delete ${type === "Expense" ? "expense" : "contribution"} "${label}"?`)) {
+    return;
+  }
+
+  deleteBtn.disabled = true;
+  try {
+    if (type === "Expense") {
+      await deleteExpense(id);
+    } else {
+      await deleteContribution(id);
+    }
+    window.dispatchEvent(new CustomEvent("psits:data-changed"));
+  } catch (error) {
+    window.alert(error?.message || "Unable to delete transaction.");
+    deleteBtn.disabled = false;
+  }
+});
+
 await waitForShell();
 await loadLedger();
 
@@ -62,3 +98,4 @@ await loadLedger();
 });
 
 window.addEventListener("psits:data-changed", loadLedger);
+window.addEventListener("psits:session-change", drawLedger);

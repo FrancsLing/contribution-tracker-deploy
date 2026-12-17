@@ -1,6 +1,53 @@
 {
-  "collectionDrive": {},
-  "members": [],
+  "collectionDrive": {
+    "id": "drv-1797493447214-bf6ead16",
+    "title": "Membership",
+    "purpose": "Organization Membership Fee",
+    "targetAmount": 100,
+    "startDate": "2026-12-17",
+    "deadline": "2026-12-20",
+    "status": "active",
+    "subtitle": "Organization Membership Fee · Target ₱100 · Deadline 2026-12-20",
+    "createdAt": "2026-12-17T07:44:07.214Z"
+  },
+  "collectionDrives": [
+    {
+      "id": "drv-1797493178478-9f80b90e",
+      "title": "Instrams",
+      "purpose": "MOney",
+      "targetAmount": 250,
+      "startDate": "2026-12-17",
+      "deadline": "2026-12-17",
+      "status": "active",
+      "subtitle": "MOney · Target ₱250 · Deadline 2026-12-17",
+      "createdAt": "2026-12-17T07:39:38.478Z"
+    },
+    {
+      "id": "drv-1797493447214-bf6ead16",
+      "title": "Membership",
+      "purpose": "Organization Membership Fee",
+      "targetAmount": 100,
+      "startDate": "2026-12-17",
+      "deadline": "2026-12-20",
+      "status": "active",
+      "subtitle": "Organization Membership Fee · Target ₱100 · Deadline 2026-12-20",
+      "createdAt": "2026-12-17T07:44:07.214Z"
+    }
+  ],
+  "members": [
+    {
+      "id": "mem-1797493400855-4e695dbf",
+      "driveId": "drv-1797493178478-9f80b90e",
+      "fullName": "Luis Z",
+      "studentId": "507",
+      "section": "BSIT-2E",
+      "targetAmount": 250,
+      "paidAmount": 0,
+      "remainingAmount": 250,
+      "status": "Unpaid",
+      "overdue": false
+    }
+  ],
   "contributions": [],
   "expenses": [],
   "officerRequests": [],
@@ -35,6 +82,12 @@
       "token": "c7eb49a96eedf1561fe675c36e3d1df1433c08d4512815b8c57e0636c65cb4de",
       "userId": "usr-admin-1",
       "createdAt": "2026-12-17T06:56:05.748Z"
+    },
+    {
+      "id": "ses-1797493136480-c1bb2511",
+      "token": "03cd107e3fd4f9c3c9d16da4b087fdf5e3c86ffd57bcff309b1e47ac7da104d8",
+      "userId": "usr-admin-1",
+      "createdAt": "2026-12-17T07:38:56.480Z"
     }
   ]
 }

@@ -11,3 +11,14 @@ export async function createExpense(expense) {
     body: expense,
   });
 }
+
+export async function findExpenseById(id) {
+  if (!id) return null;
+  return requestJsonServer(`/expenses/${encodeURIComponent(String(id))}`);
+}
+
+export async function deleteExpense(id) {
+  return requestJsonServer(`/expenses/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+  });
+}

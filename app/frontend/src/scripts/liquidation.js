@@ -1,5 +1,10 @@
-import { getDashboardSummary, listExpenses } from "../services/collectionsService.js";
+import {
+  deleteExpense,
+  getDashboardSummary,
+  listExpenses,
+} from "../services/collectionsService.js";
 import { clearOfflineNotice, renderOfflineNotice } from "../components/load-components.js";
+import { isOfficerOrAdmin } from "../services/sessionService.js";
 import { escapeHtml, formatPeso, isOfflineError, waitForShell } from "./ui_helpers.js";
 
 let expenses = [];
@@ -22,14 +27,16 @@ function drawExpenses() {
 
   const filtered = expenses.filter(item => section === "all" || item.section === section);
 
+  const canManage = isOfficerOrAdmin();
+
   if (rowsEl) {
     rowsEl.innerHTML =
       filtered
-        .map(
-          item =>
-            `<tr><td><strong>${escapeHtml(item.title)}</strong></td><td>${escapeHtml(item.purpose)}</td><td>${escapeHtml(item.section)}</td><td>${escapeHtml(item.date)}</td><td class="money">${formatPeso(item.amount)}</td><td>${renderReceiptCell(item)}</td></tr>`
-        )
-        .join("") || '<tr><td colspan="6" class="empty">No liquidation records found.</td></tr>';
+        .map(item => {
+          const actionCell = `<td class="admin-only${canManage ? "" : " hidden"}"><button type="button" class="btn danger small" data-delete-expense-id="${escapeHtml(item.id)}" data-delete-label="${escapeHtml(item.title)}">Delete</button></td>`;
+          return `<tr><td><strong>${escapeHtml(item.title)}</strong></td><td>${escapeHtml(item.purpose)}</td><td>${escapeHtml(item.section)}</td><td>${escapeHtml(item.date)}</td><td class="money">${formatPeso(item.amount)}</td><td>${renderReceiptCell(item)}</td>${actionCell}</tr>`;
+        })
+        .join("") || `<tr><td colspan="${canManage ? 7 : 6}" class="empty">No liquidation records found.</td></tr>`;
   }
 
   if (gridEl) {
@@ -87,8 +94,30 @@ async function loadLiquidation() {
   drawExpenses();
 }
 
+document.addEventListener("click", async event => {
+  const deleteBtn =
+    event.target instanceof Element
+      ? event.target.closest("button[data-delete-expense-id]")
+      : null;
+  if (!(deleteBtn instanceof HTMLButtonElement) || deleteBtn.disabled) return;
+
+  const id = deleteBtn.getAttribute("data-delete-expense-id");
+  const label = deleteBtn.getAttribute("data-delete-label") || "this expense";
+  if (!id || !window.confirm(`Delete expense "${label}"?`)) return;
+
+  deleteBtn.disabled = true;
+  try {
+    await deleteExpense(id);
+    window.dispatchEvent(new CustomEvent("psits:data-changed"));
+  } catch (error) {
+    window.alert(error?.message || "Unable to delete expense.");
+    deleteBtn.disabled = false;
+  }
+});
+
 await waitForShell();
 await loadLiquidation();
 
 document.getElementById("expenseFilter")?.addEventListener("change", drawExpenses);
 window.addEventListener("psits:data-changed", loadLiquidation);
+window.addEventListener("psits:session-change", drawExpenses);

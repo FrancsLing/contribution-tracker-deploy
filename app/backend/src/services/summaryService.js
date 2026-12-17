@@ -1,18 +1,28 @@
-import * as driveRepository from "../repositories/driveRepository.js";
 import * as membersRepository from "../repositories/membersRepository.js";
 import * as contributionsRepository from "../repositories/contributionsRepository.js";
 import * as expensesRepository from "../repositories/expensesRepository.js";
-import { computeMemberOverdue } from "./membersService.js";
+import { resolveDrive } from "./driveService.js";
+import { computeMemberOverdue, computeMemberPaidForPeriod } from "./membersService.js";
 
 const DEFAULT_PURPOSES = ["Departmental shirt", "Event contribution", "Membership dues"];
 
-export async function getSummary() {
-  const [drive, members, contributions, expenses] = await Promise.all([
-    driveRepository.getDrive(),
+function matchesDrive(record, resolvedDriveId) {
+  const recDriveId = String(record?.driveId || "").trim();
+  const targetId = String(resolvedDriveId || "").trim();
+  return targetId ? recDriveId === targetId : !recDriveId;
+}
+
+export async function getSummary({ driveId = "" } = {}) {
+  const [drive, allMembers, allContributions, allExpenses] = await Promise.all([
+    resolveDrive(driveId),
     membersRepository.listMembers(),
     contributionsRepository.listContributions(),
     expensesRepository.listExpenses(),
   ]);
+  const resolvedDriveId = drive?.id || "";
+  const members = allMembers;
+  const contributions = allContributions.filter(item => matchesDrive(item, resolvedDriveId));
+  const expenses = allExpenses.filter(item => matchesDrive(item, resolvedDriveId));
 
   const sectionMap = new Map();
   let paidCount = 0;
@@ -21,8 +31,8 @@ export async function getSummary() {
   let totalUnpaid = 0;
 
   for (const member of members) {
-    const target = Number(member.targetAmount || 0);
-    const paid = Number(member.paidAmount || 0);
+    const target = Number(drive?.targetAmount || member.targetAmount || 500);
+    const paid = computeMemberPaidForPeriod(member, contributions);
     const unpaid = Math.max(0, target - paid);
     const isPaid = target > 0 && paid >= target;
     const isOverdue = computeMemberOverdue(target, paid, drive?.deadline);
