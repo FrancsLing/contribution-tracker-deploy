@@ -1,29 +1,115 @@
-const people = [];
-const formatPeso = amount => "₱" + Number(amount).toLocaleString("en-PH");
+import { getDashboardSummary, listMembers } from "../services/collectionsService.js";
+import { clearOfflineNotice, renderOfflineNotice } from "../components/load-components.js";
+import { isOfficerOrAdmin } from "../services/sessionService.js";
+import {
+  escapeHtml,
+  formatPeso,
+  isOfflineError,
+  renderSectionCards,
+  waitForShell,
+} from "./ui_helpers.js";
 
-function drawMembers() {
-  const query = (document.getElementById("memberSearch")?.value || "").toLowerCase();
-  const section = document.getElementById("sectionFilter")?.value || "all";
-  const statusFilter = document.getElementById("statusFilter")?.value || "all";
-  const matchingPeople = people.filter(member =>
-    (member[0] + member[1]).toLowerCase().includes(query) &&
-    (section === "all" || member[2] === section) &&
-    (statusFilter === "all" ||
-      (statusFilter === "Late / Missing" ? member[3] < member[4] :
-        statusFilter === "Paid" ? member[3] >= member[4] :
-          statusFilter === "Unpaid" ? member[3] === 0 :
-            member[3] > 0 && member[3] < member[4]))
-  );
+let members = [];
 
-  document.getElementById("memberRows").innerHTML = matchingPeople.map(member => {
-    const status = member[3] >= member[4] ? "Paid" : member[3] === 0 ? "Unpaid" : "Partial";
-    const statusClass = status === "Paid" ? "paid" : status === "Unpaid" ? "late" : "unpaid";
-    return `<tr><td><strong>${member[0]}</strong><div class="muted">${member[1]}</div></td><td>${member[2]}</td><td>${formatPeso(member[4])}</td><td class="money">${formatPeso(member[3])}</td><td class="money">${formatPeso(member[4] - member[3])}</td><td><span class="status ${statusClass}">${status === "Partial" ? "Kulang / Partial" : status}</span></td><td>—</td></tr>`;
-  }).join("") || '<tr><td colspan="7" class="empty">No students match your filters.</td></tr>';
+function prefillContributionModal(member) {
+  if (!member) return;
+  const nameInput = document.getElementById("contribStudentName");
+  const idInput = document.getElementById("contribStudentId");
+  const sectionSelect = document.getElementById("contribSection");
+  const amountInput = document.getElementById("contribAmount");
+  const dateInput = document.getElementById("contribDate");
+
+  if (nameInput instanceof HTMLInputElement) nameInput.value = member.fullName || "";
+  if (idInput instanceof HTMLInputElement) idInput.value = member.studentId || "";
+  if (sectionSelect instanceof HTMLSelectElement && member.section) {
+    sectionSelect.value = member.section;
+  }
+  if (amountInput instanceof HTMLInputElement) {
+    const remaining = Number(member.remainingAmount || 0);
+    amountInput.value = remaining > 0 ? String(remaining) : "";
+  }
+  if (dateInput instanceof HTMLInputElement) {
+    dateInput.value = new Date().toISOString().slice(0, 10);
+  }
 }
 
-drawMembers();
-document.getElementById("memberSearch")?.addEventListener("input", drawMembers);
-["sectionFilter", "statusFilter", "sortFilter"].forEach(id => {
-  document.getElementById(id)?.addEventListener("change", drawMembers);
+function drawMembers() {
+  const rowsEl = document.getElementById("memberRows");
+  if (!rowsEl) return;
+
+  const canManage = isOfficerOrAdmin();
+
+  rowsEl.innerHTML =
+    members
+      .map(member => {
+        const target = Number(member.targetAmount || 0);
+        const paid = Number(member.paidAmount || 0);
+        const remaining = Number(member.remainingAmount ?? Math.max(0, target - paid));
+        const status = member.status || (paid >= target && target > 0 ? "Paid" : paid > 0 ? "Partial" : "Unpaid");
+
+        let statusClass = "unpaid";
+        let statusLabel = status === "Partial" ? "Kulang / Partial" : status;
+        if (member.overdue) {
+          statusClass = "late";
+          statusLabel = "Overdue";
+        } else if (status === "Paid") {
+          statusClass = "paid";
+        } else if (status === "Unpaid") {
+          statusClass = "late";
+        }
+
+        const rowClass = member.overdue ? ' class="row-overdue"' : "";
+        const actionCell = `<td class="admin-only${canManage ? "" : " hidden"}"><button type="button" class="btn secondary small" data-modal-open="contributionModal" data-member-id="${escapeHtml(member.id)}">Record</button></td>`;
+
+        return `<tr${rowClass}><td><strong>${escapeHtml(member.fullName)}</strong><div class="muted">${escapeHtml(member.studentId)}</div></td><td>${escapeHtml(member.section)}</td><td>${formatPeso(target)}</td><td class="money">${formatPeso(paid)}</td><td class="money">${formatPeso(remaining)}</td><td><span class="status ${statusClass}">${escapeHtml(statusLabel)}</span></td>${actionCell}</tr>`;
+      })
+      .join("") || '<tr><td colspan="7" class="empty">No students match your filters.</td></tr>';
+}
+
+async function loadMembers() {
+  const search = (document.getElementById("memberSearch")?.value || "").trim();
+  const section = document.getElementById("sectionFilter")?.value || "all";
+  const status = document.getElementById("statusFilter")?.value || "all";
+  const sort = document.getElementById("sortFilter")?.value || "name";
+
+  try {
+    const [memberList, summary] = await Promise.all([
+      listMembers({ search, section, status, sort }),
+      getDashboardSummary(),
+    ]);
+    members = Array.isArray(memberList) ? memberList : [];
+    renderSectionCards(document.getElementById("sectionCards2"), summary?.sections || []);
+    clearOfflineNotice();
+  } catch (error) {
+    members = [];
+    renderSectionCards(document.getElementById("sectionCards2"), []);
+    if (isOfflineError(error)) {
+      renderOfflineNotice(loadMembers);
+    }
+  }
+
+  drawMembers();
+}
+
+document.addEventListener("click", event => {
+  const trigger =
+    event.target instanceof Element
+      ? event.target.closest('[data-modal-open="contributionModal"][data-member-id]')
+      : null;
+  if (!trigger) return;
+
+  const memberId = trigger.getAttribute("data-member-id");
+  const member = members.find(item => String(item.id) === String(memberId));
+  prefillContributionModal(member);
 });
+
+await waitForShell();
+await loadMembers();
+
+document.getElementById("memberSearch")?.addEventListener("input", loadMembers);
+["sectionFilter", "statusFilter", "sortFilter"].forEach(id => {
+  document.getElementById(id)?.addEventListener("change", loadMembers);
+});
+
+window.addEventListener("psits:data-changed", loadMembers);
+window.addEventListener("psits:session-change", drawMembers);
